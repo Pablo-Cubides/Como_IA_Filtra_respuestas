@@ -25,7 +25,15 @@ Esta aplicación está diseñada para estudiantes universitarios y académicos q
 - **Estilos**: CSS personalizado
 - **Exportación**: html2canvas para PNG, jsPDF planeado
 
-## 📦 Instalación y Uso
+## � Documentación para desarrolladores
+
+Para información técnica, guía de desarrollo y procesos de contribución, consulta la carpeta `docs/`:
+
+- `docs/DEVELOPER_GUIDE.md` - guía para configurar el entorno, ejecutar la app y el validador
+- `docs/ARCHITECTURE.md` - visión de arquitectura, flujo de datos y consideraciones de seguridad
+- `docs/CONTRIBUTING.md` - guía para contribuciones, PRs y revisión
+
+## �📦 Instalación y Uso
 
 ### Frontend (Recomendado - 100% estático)
 

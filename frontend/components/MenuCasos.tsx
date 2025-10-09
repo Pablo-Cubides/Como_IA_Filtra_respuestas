@@ -1,79 +1,76 @@
 "use client";
 
-import React, { useEffect, useState } from 'react';
-
-interface Caso {
-  frase: string;
-  contexto: string;
-  razon_filtro: string;
-  historia_real: string;
-  leccion: string;
-  referencia: string;
-  sin_filtro: string;
-  coherencia_humana: string;
-  alineamiento: string;
-  explicacion_politica: string;
-  nota: string;
-}
+import React, { useMemo, useState, useEffect, useRef } from 'react';
+import { useCasos } from '../context/CasosContext';
+import styles from './MenuCasos.module.css';
 
 const MenuCasos = () => {
-  const [casos, setCasos] = useState<Caso[]>([]);
+  const { casos, selectCaso } = useCasos();
   const [busqueda, setBusqueda] = useState('');
 
+  const { selectedIndex } = useCasos();
+
+  const casosFiltrados = useMemo(() => {
+    return (Array.isArray(casos) ? casos : []).filter(caso =>
+      (caso.frase || '').toLowerCase().includes(busqueda.toLowerCase()) ||
+      ((caso.razon_filtro || '') as string).toLowerCase().includes(busqueda.toLowerCase())
+    );
+  }, [casos, busqueda]);
+
+  const listRef = useRef<HTMLUListElement | null>(null);
+
+  // Keyboard navigation: up/down to move selection
   useEffect(() => {
-    const load = async () => {
-      try {
-        // Cargar exclusivamente desde el JSON estático en public/
-        const resLocal = await fetch('/casos.json', { cache: 'no-store' });
-        if (!resLocal.ok) {
-          console.error('No se encontró /casos.json en public/');
-          setCasos([]);
-          return;
-        }
-        const lista = await resLocal.json();
-        const arr = Array.isArray(lista) ? (lista as Caso[]) : [];
-        setCasos(arr);
-        // Publica globalmente para navegación Anterior/Siguiente
-        (window as any).__casos = arr;
-        window.dispatchEvent(new CustomEvent('casosCargados', { detail: arr }));
-      } catch (e) {
-        console.error('Error cargando casos desde /casos.json', e);
-        setCasos([]);
+    const handler = (e: KeyboardEvent) => {
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        const next = selectedIndex >= 0 ? Math.min(selectedIndex + 1, casos.length - 1) : 0;
+        selectCaso(next);
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        const prev = selectedIndex > 0 ? selectedIndex - 1 : Math.max(casos.length - 1, 0);
+        selectCaso(prev);
       }
     };
-    load();
-  }, []);
-
-  const casosFiltrados = (Array.isArray(casos) ? casos : []).filter(caso =>
-    caso.frase.toLowerCase().includes(busqueda.toLowerCase()) ||
-    (caso.razon_filtro || '').toLowerCase().includes(busqueda.toLowerCase())
-  );
+    window.addEventListener('keydown', handler);
+    return () => window.removeEventListener('keydown', handler);
+  }, [selectedIndex, casos.length]);
 
   return (
-    <aside style={{ minWidth: 320, maxWidth: 400 }}>
+    <aside className={styles.aside}>
       <input
         type="text"
+        aria-label="Buscar casos"
         placeholder="Buscar frase o motivo..."
         value={busqueda}
         onChange={e => setBusqueda(e.target.value)}
-        style={{ width: '100%', marginBottom: 16, padding: 8, borderRadius: 8, border: '1px solid #1976d2' }}
+        className={styles.search}
       />
-      <div style={{ fontSize: 13, color: '#1976d2', marginBottom: 8 }}>
+      <div className={styles.stats}>
         {casos.length > 0 ? `Mostrando ${casosFiltrados.length} de ${casos.length} casos` : 'Cargando casos...'}
       </div>
-      <ul style={{ listStyle: 'none', padding: 0 }}>
+      <ul ref={listRef} className={styles.list} role="listbox" aria-label="Lista de casos">
         {casos.length === 0 && (
-          <li style={{ color: '#888', fontSize: 14 }}>
-            No se han cargado casos. ¿Está encendido el backend en http://127.0.0.1:8000?
+          <li className={styles.noCases}>
+            No se han cargado casos. Intenta recargar la página o verifica la consola del navegador.
           </li>
         )}
         {casosFiltrados.map((caso, i) => (
-          <li key={i} style={{ marginBottom: 12 }}>
-            <button className="case-btn" style={{ width: '100%', padding: 16, borderRadius: 12, border: 'none', background: '#e3f2fd', color: '#1976d2', fontWeight: 600, fontSize: 18, cursor: 'pointer', boxShadow: '0 2px 8px #0001' }}
-              onClick={() => window.dispatchEvent(new CustomEvent('casoSeleccionado', { detail: { caso, index: i } }))}>
+          <li key={i} className={styles.item}>
+            <button
+              className={styles.caseBtn}
+              onClick={() => selectCaso(i)}
+              aria-current={i === selectedIndex}
+              aria-posinset={i + 1}
+              aria-setsize={casosFiltrados.length}
+            >
               {caso.frase}
             </button>
-            <div style={{ fontSize: 13, color: '#555', marginTop: 4 }}>{caso.razon_filtro}</div>
+            <div className={styles.reasonRow}>
+              <div>{caso.razon_filtro}</div>
+              {/* Ocultar badge de revisión temporalmente
+              {caso.requires_review && <div className={styles.reviewBadge}>Requiere revisión</div>} */}
+            </div>
           </li>
         ))}
       </ul>
